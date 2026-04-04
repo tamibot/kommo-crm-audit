@@ -1,0 +1,41 @@
+# Kommo CRM Audit - Contexto para LLMs
+
+## Proyecto
+Auditoría completa del CRM Kommo de un cliente. Se documentan bots, flujos, activadores, pipelines, campos personalizados, y se generan mejoras y plan de acción.
+
+## Kommo CRM
+Kommo (antes amoCRM) es un CRM enfocado en mensajería y ventas conversacionales. Características clave:
+- Pipelines visuales con etapas personalizables
+- Salesbot: constructor visual de bots con lógica condicional
+- Integraciones con WhatsApp, Instagram, Facebook Messenger, Telegram
+- Campos personalizados en leads, contactos y empresas
+- Activadores (triggers) basados en eventos del CRM
+
+## Salesbot de Kommo
+Los bots de Kommo (Salesbot) funcionan con:
+- **Activadores**: eventos que disparan el bot (nuevo lead, cambio de etapa, mensaje entrante, etc.)
+- **Nodos**: acciones secuenciales (enviar mensaje, esperar respuesta, cambiar etapa, agregar nota, etc.)
+- **Condiciones**: bifurcaciones basadas en respuestas del usuario o datos del lead
+- **Variables**: datos dinámicos del lead/contacto que se insertan en mensajes
+- Los bots se pueden exportar como JSON desde la interfaz de Kommo
+
+## Estructura de datos de Kommo
+- **Pipeline**: embudo de ventas con etapas ordenadas
+- **Lead**: oportunidad de venta dentro de un pipeline
+- **Contacto**: persona asociada a uno o más leads
+- **Empresa**: organización asociada a contactos
+- **Campo personalizado**: dato adicional definido por el usuario en cualquier entidad
+- **Tarea**: acción pendiente asociada a un lead o contacto
+
+## Qué se necesita del cliente
+1. Accesos admin a Kommo CRM (usuario + contraseña o token API)
+2. Subdominio de Kommo
+3. JSON exportados de todos los bots activos
+4. Capturas de pantalla de los activadores de cada bot
+
+## Entregables
+- Documentación de flujos de bots completos
+- Mapa de activadores y condiciones
+- Análisis de campos personalizados
+- Propuestas de mejora priorizadas
+- Plan de acción con timeline

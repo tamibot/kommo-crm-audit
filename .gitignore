@@ -1,0 +1,21 @@
+# Credenciales
+credentials/.env
+*.env
+
+# Datos sensibles
+data/bots/*.json
+data/capturas/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
