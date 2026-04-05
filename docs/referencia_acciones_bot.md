@@ -342,7 +342,81 @@ Envía datos a una URL externa.
 
 ---
 
-### 9. `_start` y `_stop` - Inicio y Fin
+### 9. `validations` - Validar Respuesta del Usuario
+Valida la respuesta del contacto contra criterios.
+
+```json
+{
+  "handler": "validations",
+  "params": {
+    "type": "email",
+    "on_valid": {"step": 5, "type": "question"},
+    "on_invalid": {"step": 6, "type": "question"}
+  }
+}
+```
+
+**Tipos de validación disponibles:**
+| Tipo | Descripción |
+|------|-------------|
+| `equals` | Texto exacto |
+| `contains` | Contiene texto |
+| `phone` | Formato de teléfono |
+| `email` | Formato de email |
+| `regex` | Expresión regular |
+| `numeric_range` | Rango numérico |
+
+---
+
+### 10. `send_internal` - Mensaje Interno al Equipo
+Envía notificación interna a un miembro del equipo.
+
+```json
+{
+  "handler": "send_internal",
+  "params": {
+    "user_id": 12345,
+    "text": "Lead {{lead.name}} requiere atención"
+  }
+}
+```
+
+---
+
+### 11. `widget_request` - Webhook con JWT
+Envía POST a URL externa con validación JWT. Timeout de **2 segundos**, requiere respuesta HTTP 200.
+
+```json
+{
+  "handler": "widget_request",
+  "params": {
+    "url": "https://api.ejemplo.com/webhook",
+    "data": {"lead_id": "{{lead.id}}", "contact": "{{contact.name}}"}
+  }
+}
+```
+
+---
+
+### 12. Acciones adicionales en nodo `action`
+
+| Acción | Descripción |
+|--------|-------------|
+| `set_budget` | Establecer presupuesto del lead |
+| `create_lead` | Crear un nuevo lead |
+| `link_contact` | Vincular contacto a lead |
+| `link_company` | Vincular empresa a lead |
+| `complete_task` | Completar una tarea |
+| `accept_unsorted` | Aceptar lead sin clasificar |
+| `decline_unsorted` | Rechazar lead sin clasificar |
+| `change_conversation_status` | Cambiar estado de conversación |
+| `send_email` | Enviar email (basado en plantilla) |
+| `subscribe_user` | Suscribir usuario |
+| `unsubscribe_user` | Desuscribir usuario |
+
+---
+
+### 13. `_start` y `_stop` - Inicio y Fin
 Nodos especiales que marcan el inicio y fin del bot.
 
 ```json
@@ -381,10 +455,17 @@ Nodos especiales que marcan el inicio y fin del bot.
 ### Variables de Sistema
 | Variable | Descripción |
 |----------|-------------|
-| `{{date}}` | Fecha actual |
-| `{{time}}` | Hora actual |
-| `{{account.name}}` | Nombre de la cuenta Kommo |
-| `{{user.name}}` | Nombre del usuario que disparó la acción |
+| `{{current_date}}` | Fecha actual |
+| `{{origin}}` | Origen del lead |
+| `{{message_text}}` | Texto del último mensaje recibido |
+| `{{message_text.email}}` | Email extraído del último mensaje |
+| `{{message_text.phone}}` | Teléfono extraído del último mensaje |
+| `{{lead.responsible.name}}` | Nombre del responsable del lead |
+| `{{lead.responsible.email}}` | Email del responsable |
+| `{{rand}}` | Número aleatorio |
+| `{{short_rand}}` | Número aleatorio corto |
+
+> **Límite:** El JSON total de un bot no puede exceder **64KB**.
 
 ---
 

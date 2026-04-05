@@ -331,7 +331,21 @@ curl -X POST https://SUBDOMINIO.kommo.com/api/v4/leads/pipelines/PIPELINE_ID/sta
   }]'
 ```
 
-> **VENTAJA:** Crear campos y etapas desde la terminal permite automatizar la configuración y documentar exactamente qué se creó, evitando errores manuales.
+> **NOTA:** Los colores de las etapas son **predefinidos por Kommo**. Consultar la referencia de colores disponibles en la API.
+> Se pueden agregar hasta **3 descripciones por etapa** (niveles: newbie, candidate, master), máximo 1000 caracteres cada una.
+
+### Crear pipelines completos vía API
+```bash
+curl -X POST https://SUBDOMINIO.kommo.com/api/v4/leads/pipelines \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '[{
+    "name": "Pipeline Automatizado",
+    "sort": 2
+  }]'
+```
+
+> **VENTAJA:** Crear campos, etapas y pipelines desde la terminal permite automatizar la configuración y documentar exactamente qué se creó, evitando errores manuales. Requiere usuario con rol de **administrador**.
 
 ---
 

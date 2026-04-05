@@ -13,17 +13,22 @@ Cliente envía mensaje → Se abre ventana de 24h
     ↓
 [Después de 24h]: SOLO plantillas aprobadas
     ↓
-Cliente responde → Se REINICIA la ventana de 24h
+Cliente responde ��� Se REINICIA la ventana de 24h
 ```
 
-### Tipos de conversaciones (desde junio 2023)
+### Ventana especial de 72 horas
+Cuando un cliente contacta al negocio a través de **anuncios de WhatsApp** o botones de páginas de **Facebook/Instagram**, se abre una ventana extendida de **72 horas**. Sin embargo, el negocio debe responder dentro de las **primeras 24 horas** para aprovecharla.
 
-| Tipo | Iniciado por | Costo | Ventana |
-|------|-------------|-------|---------|
-| **Marketing** | Negocio (plantilla) | Más caro | 24h desde envío |
-| **Utility** | Negocio (plantilla) | Medio | 24h desde envío |
-| **Authentication** | Negocio (plantilla) | Bajo | 24h desde envío |
-| **Service** | Cliente | Más barato | 24h desde último mensaje del cliente |
+### Tipos de conversaciones y costos (actualizado julio 2025)
+
+| Tipo | Iniciado por | Costo dentro de 24h | Costo fuera de 24h |
+|------|-------------|---------------------|---------------------|
+| **Service** | Cliente | **Gratis** | N/A |
+| **Utility** | Negocio (plantilla) | **Gratis** | Pago por mensaje |
+| **Marketing** | Negocio (plantilla) | **Pago siempre** | Pago por mensaje |
+| **Authentication** | Negocio (plantilla) | **Pago siempre** | Pago por mensaje |
+
+> **Novedad:** Los mensajes regulares dentro de la ventana de 24h y las plantillas Utility dentro de la ventana son **gratuitos**. Las plantillas de Authentication **no están disponibles en Kommo**.
 
 ---
 

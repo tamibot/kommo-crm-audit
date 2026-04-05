@@ -18,30 +18,51 @@ https://SUBDOMINIO.kommo.com
 
 ## Cómo Obtener el Token de API
 
-### Paso 1: Acceder a la configuración de integraciones
+### Hay 2 opciones:
+
+---
+
+### OPCIÓN A: Long-Lived Token (MÁS FÁCIL - Recomendado para auditoría)
+
+Las integraciones **privadas** permiten generar un token de larga duración (de 1 día hasta 5 años) sin necesidad de flujo OAuth.
+
+1. Iniciar sesión en `https://SUBDOMINIO.kommo.com` como **administrador**
+2. Ir a **Configuración** → **Integraciones** → **+ Crear integración**
+3. Nombre: `Auditoría CRM`, marcar todos los permisos
+4. Ir a la pestaña **"Keys and scopes"** (Claves y alcances)
+5. Generar un **Long-lived token** con expiración de al menos **30 días**
+6. **COPIAR INMEDIATAMENTE** → el token se muestra **una sola vez**
+7. Pegar en `credentials/.env` como `KOMMO_ACCESS_TOKEN`
+
+> ⚠️ **IMPORTANTE:** Este token se muestra una única vez al generarlo. Si se pierde, hay que generar uno nuevo. No tiene mecanismo de refresh — al expirar, se genera otro.
+
+---
+
+### OPCIÓN B: OAuth 2.0 (Token de 24h con refresh)
+
+#### Paso 1: Crear integración
 1. Iniciar sesión en `https://SUBDOMINIO.kommo.com`
 2. Ir a **Configuración** (ícono de engranaje) → **Integraciones**
-3. Hacer clic en **"+ Crear integración"** (botón azul arriba a la derecha)
+3. Hacer clic en **"+ Crear integración"** (requiere rol de admin)
 
-### Paso 2: Crear la integración privada
-1. Nombre de la integración: `Auditoría CRM` (o cualquier nombre descriptivo)
-2. Descripción: `Integración para auditoría de bots y flujos`
-3. **Redirect URI**: `https://localhost` (para integraciones privadas)
-4. Marcar los permisos necesarios:
+#### Paso 2: Configurar la integración
+1. Nombre: `Auditoría CRM`
+2. **Redirect URI**: `https://localhost`
+3. Marcar los permisos necesarios:
    - ✅ Acceso a leads/transacciones
    - ✅ Acceso a contactos
    - ✅ Acceso a empresas
    - ✅ Acceso a catálogos
    - ✅ Acceso a tareas y eventos
-5. Hacer clic en **"Guardar"**
+4. Hacer clic en **"Guardar"**
 
-### Paso 3: Obtener las credenciales de la integración
+#### Paso 3: Obtener las credenciales
 Una vez creada la integración, Kommo mostrará:
-- **Client ID** → Copiar al `.env` como `KOMMO_CLIENT_ID`
-- **Client Secret** → Copiar al `.env` como `KOMMO_CLIENT_SECRET`
-- **Código de autorización** → Se usa UNA SOLA VEZ para obtener el access token
+- **Integration ID** (Client ID) → Copiar al `.env` como `KOMMO_CLIENT_ID`
+- **Secret Key** (Client Secret) → Copiar al `.env` como `KOMMO_CLIENT_SECRET`
+- **Código de autorización** → Se usa UNA SOLA VEZ (expira en **20 minutos**)
 
-### Paso 4: Obtener el Access Token
+#### Paso 4: Obtener el Access Token
 Ejecutar este request para intercambiar el código de autorización por tokens:
 
 ```bash
@@ -69,8 +90,15 @@ curl -X POST https://SUBDOMINIO.kommo.com/oauth2/access_token \
 - Copiar `access_token` → `.env` como `KOMMO_ACCESS_TOKEN`
 - Copiar `refresh_token` → `.env` como `KOMMO_REFRESH_TOKEN`
 
-### Paso 5: Renovar el token (cuando expire)
-Los tokens de Kommo **expiran cada 24 horas**. Para renovar:
+**Tiempos de vida:**
+| Token | Duración |
+|-------|----------|
+| Access token | **24 horas** |
+| Refresh token | **3 meses** (se revoca si no se usa) |
+| Código de autorización | **20 minutos** |
+
+#### Paso 5: Renovar el token (cuando expire)
+Los access tokens de OAuth **expiran cada 24 horas**. Para renovar:
 
 ```bash
 curl -X POST https://SUBDOMINIO.kommo.com/oauth2/access_token \
