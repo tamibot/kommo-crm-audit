@@ -1,79 +1,108 @@
-# Kommo CRM - Auditoría de Bots y Flujos
+# Sistema de Auditoría y Automatización - Kommo CRM
 
-## Objetivo
-Auditoría completa del CRM Kommo del cliente: documentar flujos de bots, activadores, etapas del pipeline, campos personalizados, detectar errores, proponer mejoras y entregar un plan de acción ejecutable en formato PDF.
+## Visión General
 
----
-
-## Requisitos del Cliente
-
-### 1. Accesos al CRM Kommo
-- **URL del CRM**: `https://SUBDOMINIO.kommo.com`
-- **Email y contraseña** de cuenta con rol de **administrador**
-- Crear integración privada para obtener **token API** (ver `credentials/README.md`)
-
-### 2. Datos que necesitamos del cliente
-| # | Dato | Cómo obtenerlo | Dónde guardarlo |
-|---|------|----------------|-----------------|
-| 1 | URL del CRM | Cliente la proporciona | `credentials/.env` |
-| 2 | Token API | Crear integración en Kommo (ver guía) | `credentials/.env` |
-| 3 | JSON de bots activos | Exportar desde Salesbot (ver guía abajo) | `data/bots/` |
-| 4 | Capturas de activadores | Screenshots de cada trigger | `data/capturas/` |
-| 5 | Info de planes WhatsApp | Cliente nos informa | `docs/reglas_whatsapp.md` |
-| 6 | Planes futuros del CRM | Reunión con cliente | `docs/mejoras.md` |
-
-### 3. Datos que extraemos por API (automático)
-- Etapas del pipeline → `GET /api/v4/leads/pipelines`
-- Campos personalizados de leads → `GET /api/v4/leads/custom_fields`
-- Campos personalizados de contactos → `GET /api/v4/contacts/custom_fields`
-- Campos personalizados de empresas → `GET /api/v4/companies/custom_fields`
+Este es un **sistema completo y reutilizable** para auditar, documentar, implementar y mantener automatizaciones en Kommo CRM. No es solo un análisis puntual: es un framework que permite desde la auditoría inicial hasta el soporte continuo.
 
 ---
 
-## Instalación
+## Las 5 Fases del Sistema
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SISTEMA DE AUDITORÍA KOMMO                    │
+├─────────────┬──────────────┬──────────────┬──────────┬──────────┤
+│  FASE 1     │   FASE 2     │   FASE 3     │  FASE 4  │  FASE 5  │
+│  Extracción │ Documentación│ Plan de      │Validación│ Soporte  │
+│  de Datos   │ del Estado   │ Acción +     │ de Bots  │ Continuo │
+│             │ Actual       │ Guía de Bots │ Creados  │          │
+├─────────────┼──────────────┼──────────────┼──────────┼──────────┤
+│ • API GET   │ • Flujos     │ • Paso a paso│ • Upload │ • Error  │
+│   pipelines │   Mermaid    │   por bot    │   JSON   │   → Doc  │
+│ • API GET   │ • Activadores│ • Etapas y   │ • Reglas │   soluc. │
+│   campos    │ • Etiquetas  │   campos     │   autom. │ • Solicit│
+│ • JSON bots │ • Errores    │ • Plantillas │ • Report │   → Doc  │
+│ • Capturas  │ • PDF para   │   WhatsApp   │   errores│   implem.│
+│   triggers  │   cliente    │ • Mejoras    │          │          │
+└─────────────┴──────────────┴──────────────┴──────────┴──────────┘
+```
+
+### Fase 1: Extracción de Datos
+**Objetivo:** Obtener toda la información del CRM actual.
+- Cliente proporciona accesos (URL + token API)
+- Extraer pipelines y etapas vía API
+- Extraer campos personalizados vía API
+- Cliente exporta JSON de bots activos
+- Cliente comparte capturas de activadores
+
+### Fase 2: Documentación del Funcionamiento Actual
+**Objetivo:** Generar un documento claro de cómo funciona TODO.
+- Diagramas Mermaid de cada bot
+- Tabla de etapas por pipeline
+- Mapa de campos personalizados y su uso
+- Activadores y etiquetas documentados
+- Errores críticos detectados
+- **Entregable: PDF profesional para el cliente**
+
+### Fase 3: Plan de Acción + Guía de Creación de Bots
+**Objetivo:** Guía paso a paso para crear/mejorar bots.
+- Mejoras priorizadas por impacto
+- Para cada bot nuevo: diagrama, pasos, campos, etapas, plantillas WhatsApp
+- Cómo crear campos y etapas desde API
+- Referencia de herramientas y acciones del Salesbot
+- **Entregable: Guía de implementación ejecutable**
+
+### Fase 4: Validación de Flujos
+**Objetivo:** Verificar que los bots creados están bien.
+- Cliente sube el JSON del bot creado
+- Sistema valida automáticamente contra reglas
+- Genera reporte de errores y advertencias
+- Confirma que campos/etapas referenciados existen
+- **Entregable: Reporte de validación (pass/fail)**
+
+### Fase 5: Sistema de Soporte Continuo
+**Objetivo:** Con todo documentado, resolver problemas y nuevas solicitudes.
+- Alguien reporta un error → Sistema genera documento de solución
+- Alguien solicita nueva funcionalidad → Sistema genera documento de implementación
+- Base de conocimiento con todo el contexto del CRM
+- **Entregable: Documentos de solución/implementación automáticos**
+
+---
+
+## Instalación Rápida
 
 ```bash
-# 1. Clonar y entrar al proyecto
-cd kommo_auditoria
+# Dependencias
+pip install -r requirements.txt
 
-# 2. Instalar dependencias Python
-pip install requests python-dotenv psycopg2-binary markdown weasyprint
+# PostgreSQL
+createdb kommo_audit && psql kommo_audit < scripts/schema.sql
 
-# 3. Configurar credenciales
+# Configurar credenciales
 cp credentials/.env.example credentials/.env
-# Editar .env con los datos del cliente
+# Editar .env con datos del cliente
 
-# 4. Crear base de datos PostgreSQL
-createdb kommo_audit
-psql kommo_audit < scripts/schema.sql
-
-# 5. Validar conexión
+# Validar conexión
 python scripts/kommo_api.py --validate
-```
 
----
-
-## Uso
-
-### Paso 1: Extraer datos de la API
-```bash
+# Extraer datos
 python scripts/kommo_api.py --all --db
-```
 
-### Paso 2: Cargar bots del cliente
-```bash
-# Colocar los JSON de bots en data/bots/
+# Cargar bots
 python scripts/kommo_api.py --load-bots data/bots/
-```
 
-### Paso 3: Análisis automático
-```bash
+# Analizar
 python scripts/analizar.py --all
-```
 
-### Paso 4: Generar PDF
-```bash
-python scripts/generar_pdf.py --cliente "Nombre del Cliente"
+# Validar un bot creado
+python scripts/validar_bot.py data/bots/nuevo_bot.json
+
+# Generar PDF
+python scripts/generar_pdf.py --cliente "Empresa X"
+
+# Generar documento de solución para un error/solicitud
+python scripts/generar_solucion.py --tipo error --descripcion "Bot envía mensajes duplicados"
+python scripts/generar_solucion.py --tipo solicitud --descripcion "Crear bot de seguimiento para leads fríos"
 ```
 
 ---
@@ -82,98 +111,68 @@ python scripts/generar_pdf.py --cliente "Nombre del Cliente"
 
 ```
 kommo_auditoria/
-├── README.md                           # Este archivo
-├── CLAUDE.md                           # Instrucciones para Claude AI
-├── llms.txt                            # Contexto para LLMs
 │
-├── credentials/                        # 🔒 Credenciales (NO se sube a git)
-│   ├── .env                            # Variables de entorno
-│   └── README.md                       # Guía de cómo obtener tokens
+├── README.md                              # Este archivo
+├── CLAUDE.md                              # Instrucciones para Claude AI
+├── llms.txt                               # Contexto para LLMs
+├── requirements.txt                       # Dependencias Python
 │
-├── docs/                               # 📄 Documentación generada
-│   ├── metodologia_analisis.md         # Cómo se hace el análisis
-│   ├── guia_implementacion.md          # Paso a paso completo
-│   ├── referencia_acciones_bot.md      # Todas las acciones del Salesbot
-│   ├── reglas_whatsapp.md              # Regla 24h, plantillas, tiers
-│   ├── integracion_postgresql.md       # Setup y queries de PostgreSQL
-│   ├── estructura_crm.md              # [Auto] Estructura extraída del CRM
-│   ├── diagramas_bots.md             # [Auto] Diagramas Mermaid de bots
-│   ├── errores_detectados.md         # [Auto] Errores encontrados
-│   ├── flujo_bots.md                  # Documentación de flujos
-│   ├── activadores.md                 # Documentación de triggers
-│   ├── etapas_pipeline.md             # Etapas y pipelines
-│   ├── campos_personalizados.md       # Campos custom
-│   ├── mejoras.md                     # Propuestas de mejora
-│   └── plan_accion.md                 # Plan de acción
+├── credentials/                           # 🔒 Credenciales (NO se sube a git)
+│   ├── .env / .env.example                # Variables de entorno
+│   └── README.md                          # Guía de cómo obtener tokens
 │
-├── data/                               # 📊 Datos crudos del CRM
-│   ├── pipelines/                      # JSON de pipelines y etapas
-│   ├── custom_fields/                  # JSON de campos personalizados
-│   ├── bots/                           # JSON de bots exportados
-│   └── capturas/                       # Screenshots de activadores
+├── docs/                                  # 📄 Documentación
+│   ├── 00_sistema_auditoria.md            # Documento maestro del sistema
+│   ├── 01_documentacion_funcionamiento.md # Template: cómo funciona el CRM
+│   ├── 02_plan_accion_guia_bots.md        # Guía paso a paso para crear bots
+│   ├── 03_validacion_flujos.md            # Proceso de validación
+│   ├── 04_sistema_soporte.md              # Sistema de resolución de problemas
+│   ├── referencia_acciones_bot.md         # Todas las acciones del Salesbot
+│   ├── reglas_whatsapp.md                 # Regla 24h, plantillas, tiers
+│   ├── integracion_postgresql.md          # Setup y queries de PostgreSQL
+│   ├── metodologia_analisis.md            # Cómo se hace el análisis
+│   ├── guia_implementacion.md             # Guía técnica de implementación
+│   ├── estructura_crm.md                  # [Auto] Estructura del CRM
+│   ├── diagramas_bots.md                  # [Auto] Diagramas Mermaid
+│   ├── errores_detectados.md              # [Auto] Errores encontrados
+│   ├── flujo_bots.md                      # Documentación de flujos
+│   ├── activadores.md                     # Documentación de triggers
+│   ├── etapas_pipeline.md                 # Etapas y pipelines
+│   ├── campos_personalizados.md           # Campos custom
+│   ├── mejoras.md                         # Propuestas de mejora
+│   └── plan_accion.md                     # Plan de acción
 │
-└── scripts/                            # 🔧 Scripts de automatización
-    ├── kommo_api.py                    # Extracción de datos vía API
-    ├── analizar.py                     # Análisis y generación de diagramas
-    ├── generar_pdf.py                  # Generación del PDF final
-    └── schema.sql                      # Schema de PostgreSQL
+├── data/                                  # 📊 Datos crudos del CRM
+│   ├── pipelines/                         # JSON de pipelines y etapas
+│   ├── custom_fields/                     # JSON de campos personalizados
+│   ├── bots/                              # JSON de bots exportados
+│   ├── capturas/                          # Screenshots de activadores
+│   └── validaciones/                      # Reportes de validación
+│
+├── soluciones/                            # 📋 Documentos generados
+│   ├── errores/                           # Soluciones a errores reportados
+│   └── solicitudes/                       # Implementaciones de solicitudes
+│
+└── scripts/                               # 🔧 Scripts
+    ├── kommo_api.py                       # Extracción de datos vía API
+    ├── analizar.py                        # Análisis y diagramas Mermaid
+    ├── validar_bot.py                     # Validación de bots creados
+    ├── generar_pdf.py                     # Generación del PDF final
+    ├── generar_solucion.py                # Generador de docs de solución
+    └── schema.sql                         # Schema de PostgreSQL
 ```
 
 ---
 
-## Cómo Exportar JSON de los Salesbots
+## Documentación Completa
 
-### Opción A: Desde la interfaz de Kommo
-1. Ir a **Configuración > Comunicaciones > Salesbot**
-2. Abrir cada bot activo
-3. Menú **⋮** → **Exportar**
-4. Guardar como `.json` en `data/bots/`
-
-### Opción B: Vía DevTools del navegador
-1. Abrir el bot en Kommo
-2. **F12** → pestaña **Network**
-3. Recargar → buscar el request del bot
-4. Clic derecho → **Copy response** → guardar como `.json`
-
----
-
-## Información sobre Disparadores (Triggers)
-
-Para poder documentar correctamente los activadores, el cliente debe informar:
-- **Qué evento dispara cada bot** (nuevo lead, cambio de etapa, mensaje entrante, etc.)
-- **Condiciones/filtros** del trigger (pipeline específico, etiqueta, campo)
-- **Capturas de pantalla** de la configuración del trigger en Kommo
-
-Esto es clave para entender la lógica completa del CRM automatizado.
-
----
-
-## Entregables
-
-| # | Entregable | Formato | Descripción |
-|---|-----------|---------|-------------|
-| 1 | Informe de auditoría | PDF | Documento completo con flujos, diagramas y análisis |
-| 2 | Errores detectados | MD/PDF | Lista de errores críticos y advertencias |
-| 3 | Propuestas de mejora | MD/PDF | Mejoras priorizadas por impacto vs esfuerzo |
-| 4 | Plan de acción | MD/PDF | Timeline por fases con responsables |
-| 5 | Guía de bots nuevos | MD | Especificaciones de bots a crear |
-| 6 | Base de datos | PostgreSQL | Datos estructurados para consultas |
-
----
-
-## Notas Importantes
-
-### Sobre la API de Kommo
-- Rate limit: máximo **7 requests por segundo**
-- Los tokens expiran cada **24 horas** → usar refresh_token
-- Se pueden **crear campos y etapas desde la terminal** vía API
-
-### Sobre WhatsApp
-- Regla de las **24 horas**: después de ese tiempo solo se pueden usar plantillas aprobadas
-- Las plantillas tardan **1-48h** en ser aprobadas por Meta
-- Ver `docs/reglas_whatsapp.md` para detalles completos
-
-### Sobre los bots
-- **Siempre detener un bot antes de iniciar otro** para evitar duplicados
-- Los bots de seguimiento requieren plantillas de WhatsApp
-- Ver `docs/referencia_acciones_bot.md` para todas las acciones disponibles
+| Documento | Propósito |
+|-----------|-----------|
+| `docs/00_sistema_auditoria.md` | **Leer primero** - Explica todo el sistema |
+| `docs/01_documentacion_funcionamiento.md` | Template para documentar el CRM del cliente |
+| `docs/02_plan_accion_guia_bots.md` | Guía para crear bots con pasos detallados |
+| `docs/03_validacion_flujos.md` | Cómo validar bots creados |
+| `docs/04_sistema_soporte.md` | Cómo usar el sistema para resolver errores y solicitudes |
+| `docs/referencia_acciones_bot.md` | Referencia técnica de todas las acciones |
+| `docs/reglas_whatsapp.md` | Todo sobre WhatsApp Business en Kommo |
+| `credentials/README.md` | Cómo obtener y validar tokens |

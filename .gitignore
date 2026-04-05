@@ -1,10 +1,21 @@
-# Credenciales
+# Credenciales (NUNCA subir)
 credentials/.env
 *.env
+!credentials/.env.example
 
-# Datos sensibles
+# Datos del cliente (sensibles)
 data/bots/*.json
+!data/bots/ejemplo_bot.json
 data/capturas/
+data/pipelines/*.json
+data/custom_fields/*.json
+data/validaciones/
+
+# Soluciones generadas (específicas del cliente)
+soluciones/
+
+# PDF generados
+*.pdf
 
 # Python
 __pycache__/

@@ -1,85 +1,124 @@
-# Kommo CRM Audit - Contexto para LLMs
+# Kommo CRM Audit System - Contexto Completo para LLMs
 
-## Proyecto
-Auditoría completa del CRM Kommo de un cliente. Se documentan bots (Salesbot), flujos, activadores, pipelines, campos personalizados. Se detectan errores, se proponen mejoras y se entrega un plan de acción en PDF profesional.
+## Qué es este proyecto
+Framework open-source reutilizable para auditar, documentar, implementar y mantener automatizaciones en Kommo CRM. Diseñado para que cualquier equipo pueda usarlo con cualquier cuenta de Kommo.
+
+## Las 5 Fases
+
+### Fase 1: Extracción de Datos
+- El cliente proporciona accesos (URL + token API)
+- Se extraen pipelines, etapas y campos personalizados vía API REST
+- El cliente exporta JSON de sus bots (Salesbot) activos
+- El cliente comparte capturas de los activadores (triggers) de cada bot
+- Todo se almacena en PostgreSQL para consultas
+
+### Fase 2: Documentación del Estado Actual
+- Se generan diagramas Mermaid de cada bot
+- Se documentan etapas, campos, activadores y etiquetas
+- Se detectan errores críticos automáticamente
+- Se genera un PDF profesional para entregar al cliente
+
+### Fase 3: Plan de Acción + Guía de Creación de Bots
+- Mejoras priorizadas por impacto vs esfuerzo
+- Guía paso a paso para crear cada bot propuesto
+- Referencia de todas las acciones disponibles del Salesbot
+- Cómo crear campos, etapas y pipelines vía API
+- Reglas de WhatsApp Business (ventana 24h, plantillas)
+
+### Fase 4: Validación de Flujos
+- El cliente crea bots siguiendo la guía y los exporta como JSON
+- Un script valida automáticamente contra reglas de calidad
+- Se genera reporte de errores y advertencias
+- Ciclo: crear → exportar → validar → corregir → repetir
+
+### Fase 5: Sistema de Soporte Continuo
+- Alguien reporta un error → se genera documento de solución
+- Alguien solicita nueva funcionalidad → se genera documento de implementación
+- Cada documento se basa en los datos reales del CRM en PostgreSQL
+- Los documentos resueltos alimentan la base de conocimiento
 
 ## Stack Técnico
-- Python 3.10+ para scripts de extracción y análisis
-- PostgreSQL 14+ para almacenamiento estructurado de datos
-- Mermaid para diagramas de flujo
-- WeasyPrint para generación de PDF
-- API REST de Kommo (OAuth 2.0, Bearer Token)
+- Python 3.10+ (scripts de extracción, análisis, validación, PDF)
+- PostgreSQL 14+ (almacenamiento estructurado)
+- Mermaid (diagramas de flujo)
+- WeasyPrint (generación de PDF)
+- API REST de Kommo (OAuth 2.0 / Long-lived tokens)
 
 ## Kommo CRM
-Kommo (antes amoCRM) es un CRM enfocado en mensajería y ventas conversacionales.
+Kommo (antes amoCRM) es un CRM de ventas conversacionales con:
 - Pipelines visuales con etapas personalizables
 - Salesbot: constructor visual de bots con lógica condicional
 - Integraciones con WhatsApp, Instagram, Facebook Messenger, Telegram
 - Campos personalizados en leads, contactos y empresas
-- Activadores (triggers) basados en eventos del CRM
-- API REST completa con rate limit de 7 req/seg
-- Tokens OAuth que expiran cada 24h
+- API REST completa (rate limit: 7 req/seg)
 
-## Salesbot de Kommo
-Los bots funcionan con:
-- **Activadores (Triggers):** eventos que disparan el bot
-  - Nuevo lead creado
-  - Lead movido a etapa específica
-  - Mensaje entrante recibido
-  - Campo modificado
-  - Tarea completada
-  - Nota agregada
-- **Handlers (Acciones):**
-  - `send_message` - Enviar mensaje (WhatsApp, email, etc.)
-  - `waits` - Esperar evento (mensaje, timer, cambio de etapa)
-  - `action` - Ejecutar acción (cambiar etapa, establecer campo, agregar etiqueta, crear tarea, asignar responsable, agregar nota)
-  - `distribution` - Distribución (round_robin, random, weighted)
-  - `start` - Iniciar otro bot
-  - `condition` - Bifurcación condicional
-  - `webhook` - Llamar URL externa
-  - `goto` - Ir a paso
-- **Variables:** `{{contact.name}}`, `{{lead.cf.ID}}`, `{{lead.price}}`, `{{date}}`, etc.
-- Los bots se exportan como JSON
+## API de Kommo
+- Base URL: `https://{subdomain}.kommo.com/api/v4/`
+- Auth: Bearer Token
+- Tokens OAuth expiran cada 24h
+- Long-lived tokens: de 1 día a 5 años (sin refresh)
+- Endpoints clave: GET pipelines, GET custom_fields, POST custom_fields, POST statuses
 
-## Reglas de WhatsApp Business API
+## Salesbot - Acciones Disponibles
+Los bots de Kommo se exportan como JSON con pasos numerados. Cada paso tiene handlers:
+
+**Comunicación:** send_message (enviar mensaje), send_internal (mensaje interno al equipo)
+**Esperas:** waits (esperar mensaje, timer, cambio de etapa, tarea completada, campo modificado)
+**Acciones:** change_status (mover etapa), set_custom_fields (establecer campo), add_tag/remove_tag (etiquetas), add_note (nota), create_task (tarea), set_responsible (asignar responsable), set_budget, create_lead, link_contact, link_company, complete_task
+**Flujo:** goto (ir a paso), condition (bifurcación), distribution (round robin/random/weighted), start (iniciar otro bot)
+**Validación:** validations (verificar email, phone, regex, etc.)
+**Externo:** webhook, widget_request (JWT, timeout 2s)
+
+**Variables:** {{contact.name}}, {{contact.phone}}, {{lead.id}}, {{lead.cf.FIELD_ID}}, {{lead.price}}, {{message_text}}, {{current_date}}, {{lead.responsible.name}}, {{origin}}, {{rand}}
+
+**Límite:** 64KB por JSON de bot.
+
+## WhatsApp Business
 - Ventana de 24 horas: mensajes libres solo dentro de 24h del último mensaje del cliente
-- Fuera de 24h: solo plantillas (HSM) aprobadas por Meta
-- Categorías de plantillas: Marketing, Utility, Authentication
-- Variables en plantillas: {{1}}, {{2}}, etc.
-- Aprobación tarda 1-48 horas
-- Tiers de envío: 1K → 10K → 100K → Unlimited (basado en calidad)
+- Fuera de 24h: solo plantillas aprobadas por Meta
+- Ventana especial 72h para contactos desde anuncios WhatsApp/FB/IG
+- Tipos de plantillas: Marketing (pago), Utility (gratis en ventana), Authentication (no disponible en Kommo)
+- Aprobación de plantillas: 1-48 horas
+- Tiers de envío: 1K → 10K → 100K → Unlimited
+- Calidad de cuenta: Verde (OK) → Amarillo (riesgo) → Rojo (restricciones)
 
-## Qué se necesita del cliente
-1. URL del CRM (https://SUBDOMINIO.kommo.com)
-2. Credenciales de admin (email + contraseña)
-3. Token API (crear integración privada en Kommo)
-4. JSON exportados de todos los bots activos
-5. Capturas de pantalla de los activadores de cada bot
-6. Información sobre planes de WhatsApp/mensajería
-7. Planes futuros del cliente para el CRM
+## Reglas de Validación de Bots
+1. Estructura JSON válida de Salesbot
+2. Handlers reconocidos
+3. Campos personalizados referenciados existen en DB
+4. Etapas referenciadas existen en DB
+5. Bot se detiene (_stop) después de iniciar otro (start)
+6. send_message tiene on_error configurado
+7. waits de mensaje tienen timer de respaldo
+8. Etiquetas de control presentes (bot_X_activo)
+9. Sin bucles infinitos detectables
+10. Mensajes fuera de 24h usan plantillas
 
-## Flujo de trabajo
-1. Obtener accesos → validar token
-2. Extraer pipelines y campos vía API → guardar en PostgreSQL
-3. Cargar JSON de bots en PostgreSQL → parsear pasos
-4. Análisis automático: estructura, diagramas Mermaid, detección de errores
-5. Análisis manual: lógica de negocio, oportunidades de mejora
-6. Generar documentación completa
-7. Generar PDF profesional para el cliente
-8. Presentar hallazgos y plan de acción
+## Errores Comunes y Sus Patrones
+- duplicate_messages: Bot inicia otro sin detenerse → mensajes dobles
+- bot_stuck: wait sin timer de respaldo → bot colgado
+- message_not_sent: envío fuera de 24h sin plantilla
+- field_not_found: campo eliminado o ID incorrecto
+- stage_not_found: etapa eliminada o ID incorrecto
+- double_bot: sin etiqueta de control → re-ejecución
+- infinite_loop: Bot A → Bot B → Bot A
+- spam_warning: demasiados mensajes sin respuesta
 
-## Errores comunes en bots
-- Bot inicia otro sin detenerse primero → mensajes duplicados
-- send_message sin on_error → fallos silenciosos
-- wait sin timer de respaldo → bot colgado indefinidamente
-- Envío libre fuera de ventana 24h → mensaje no entregado
-- Referencias a campos/etapas eliminados
-
-## Mejores prácticas
+## Mejores Prácticas
 - Siempre detener bot actual antes de iniciar otro
 - Agregar etiquetas de control (bot_X_activo)
-- Manejar errores en todos los envíos
+- Manejar errores en todos los envíos (on_error)
+- Timer de respaldo en todas las esperas de mensaje
 - Usar plantillas para mensajes fuera de 24h
-- No enviar más de 3 seguimientos
-- Espaciar seguimientos (24h → 48h → 72h)
-- Se pueden crear campos y etapas desde terminal vía API
+- Máximo 3 seguimientos, espaciados 24h mínimo
+- Notas de auditoría automáticas al inicio de cada bot
+- Crear campos y etapas vía API para documentar cambios
+
+## Archivos Clave
+- README.md → Visión general y cómo usar
+- CLAUDE.md → Instrucciones específicas para LLMs
+- docs/00_sistema_auditoria.md → Documento maestro del sistema
+- docs/02_plan_accion_guia_bots.md → Guía para crear bots
+- docs/referencia_acciones_bot.md → Todas las acciones del Salesbot
+- docs/reglas_whatsapp.md → Reglas de WhatsApp
+- scripts/ → Todos los scripts de automatización
