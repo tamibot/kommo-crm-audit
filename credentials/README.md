@@ -1,20 +1,176 @@
-# Credenciales
+# Guía Completa de Credenciales - Kommo CRM
 
-## Cómo obtener las credenciales
+## Información Requerida del Cliente
 
-### Opción 1: Acceso directo
-El cliente proporciona usuario y contraseña de administrador de Kommo.
+### 1. URL de acceso al CRM
+El cliente debe proporcionar su **link directo de Kommo**:
+```
+https://SUBDOMINIO.kommo.com
+```
+> Ejemplo: `https://miempresa.kommo.com`
 
-### Opción 2: Token API (recomendado)
-1. Ir a Kommo > Configuración > Integraciones
-2. Crear una integración privada
-3. Copiar el `client_id`, `client_secret` y `access_token`
-4. Configurar el `redirect_uri`
+### 2. Credenciales de acceso
+- **Email** de la cuenta con permisos de administrador
+- **Contraseña** de la cuenta
+- Verificar que la cuenta tenga **rol de administrador** (necesario para acceder a configuraciones, bots y API)
 
-## Configuración
-Copiar los valores al archivo `.env` en esta carpeta.
+---
 
-## IMPORTANTE
-- El archivo `.env` está en `.gitignore` y NO se sube al repositorio
-- Nunca compartir tokens en canales no seguros
-- Los tokens de Kommo expiran - usar refresh_token para renovar
+## Cómo Obtener el Token de API
+
+### Paso 1: Acceder a la configuración de integraciones
+1. Iniciar sesión en `https://SUBDOMINIO.kommo.com`
+2. Ir a **Configuración** (ícono de engranaje) → **Integraciones**
+3. Hacer clic en **"+ Crear integración"** (botón azul arriba a la derecha)
+
+### Paso 2: Crear la integración privada
+1. Nombre de la integración: `Auditoría CRM` (o cualquier nombre descriptivo)
+2. Descripción: `Integración para auditoría de bots y flujos`
+3. **Redirect URI**: `https://localhost` (para integraciones privadas)
+4. Marcar los permisos necesarios:
+   - ✅ Acceso a leads/transacciones
+   - ✅ Acceso a contactos
+   - ✅ Acceso a empresas
+   - ✅ Acceso a catálogos
+   - ✅ Acceso a tareas y eventos
+5. Hacer clic en **"Guardar"**
+
+### Paso 3: Obtener las credenciales de la integración
+Una vez creada la integración, Kommo mostrará:
+- **Client ID** → Copiar al `.env` como `KOMMO_CLIENT_ID`
+- **Client Secret** → Copiar al `.env` como `KOMMO_CLIENT_SECRET`
+- **Código de autorización** → Se usa UNA SOLA VEZ para obtener el access token
+
+### Paso 4: Obtener el Access Token
+Ejecutar este request para intercambiar el código de autorización por tokens:
+
+```bash
+curl -X POST https://SUBDOMINIO.kommo.com/oauth2/access_token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "TU_CLIENT_ID",
+    "client_secret": "TU_CLIENT_SECRET",
+    "grant_type": "authorization_code",
+    "code": "TU_CODIGO_AUTORIZACION",
+    "redirect_uri": "https://localhost"
+  }'
+```
+
+**Respuesta esperada:**
+```json
+{
+  "token_type": "Bearer",
+  "expires_in": 86400,
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIs...",
+  "refresh_token": "def50200ae2b1dca14bc1aa..."
+}
+```
+
+- Copiar `access_token` → `.env` como `KOMMO_ACCESS_TOKEN`
+- Copiar `refresh_token` → `.env` como `KOMMO_REFRESH_TOKEN`
+
+### Paso 5: Renovar el token (cuando expire)
+Los tokens de Kommo **expiran cada 24 horas**. Para renovar:
+
+```bash
+curl -X POST https://SUBDOMINIO.kommo.com/oauth2/access_token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "TU_CLIENT_ID",
+    "client_secret": "TU_CLIENT_SECRET",
+    "grant_type": "refresh_token",
+    "refresh_token": "TU_REFRESH_TOKEN",
+    "redirect_uri": "https://localhost"
+  }'
+```
+
+> **IMPORTANTE:** Cada vez que se usa el refresh_token, se genera uno nuevo. El anterior queda invalidado. Siempre actualizar el `.env` con el nuevo refresh_token.
+
+---
+
+## Validación del Token
+
+### Test rápido de conectividad
+Ejecutar para verificar que el token funciona:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}" \
+  https://SUBDOMINIO.kommo.com/api/v4/account \
+  -H "Authorization: Bearer TU_ACCESS_TOKEN"
+```
+
+**Códigos de respuesta:**
+| Código | Significado | Acción |
+|--------|------------|--------|
+| `200`  | Token válido | Todo OK, continuar |
+| `401`  | Token expirado o inválido | Renovar con refresh_token |
+| `403`  | Sin permisos suficientes | Verificar permisos de la integración |
+| `429`  | Rate limit excedido | Esperar y reintentar (máx 7 req/seg) |
+
+### Test completo con el script
+```bash
+cd scripts/
+python kommo_api.py --validate
+```
+
+Este comando verifica:
+1. ✅ Conexión al subdominio
+2. ✅ Token válido
+3. ✅ Permisos de lectura en leads
+4. ✅ Permisos de lectura en contactos
+5. ✅ Permisos de lectura en campos personalizados
+6. ✅ Permisos de lectura en pipelines
+
+---
+
+## Rate Limits de Kommo API
+- **Máximo 7 requests por segundo**
+- Los scripts incluyen throttling automático
+- Si se recibe error `429`, esperar 1 segundo y reintentar
+
+---
+
+## Estructura del archivo .env
+
+```env
+# === CONEXIÓN ===
+KOMMO_SUBDOMAIN=miempresa          # Sin .kommo.com
+
+# === OAUTH 2.0 ===
+KOMMO_CLIENT_ID=abc123...
+KOMMO_CLIENT_SECRET=xyz789...
+KOMMO_ACCESS_TOKEN=eyJ0eXAiOiJKV1Q...
+KOMMO_REFRESH_TOKEN=def50200ae2b1d...
+KOMMO_REDIRECT_URI=https://localhost
+
+# === CREDENCIALES DIRECTAS (alternativa) ===
+KOMMO_USER_EMAIL=admin@empresa.com
+KOMMO_USER_PASSWORD=
+
+# === POSTGRESQL (para almacenamiento) ===
+PG_HOST=localhost
+PG_PORT=5432
+PG_DATABASE=kommo_audit
+PG_USER=auditor
+PG_PASSWORD=
+```
+
+---
+
+## Checklist para el Cliente
+
+- [ ] Proporcionar URL del CRM (`https://SUBDOMINIO.kommo.com`)
+- [ ] Proporcionar email y contraseña de administrador
+- [ ] Crear integración privada en Kommo (o dar acceso para crearla)
+- [ ] Compartir Client ID y Client Secret
+- [ ] Compartir código de autorización (primera vez)
+- [ ] Exportar JSON de todos los bots activos (ver guía en docs/)
+- [ ] Tomar capturas de pantalla de los activadores de cada bot
+- [ ] Informar sobre planes de WhatsApp/mensajería activos
+- [ ] Compartir información sobre planes futuros del CRM
+
+## Seguridad
+- **NUNCA** compartir credenciales por canales no seguros (email, chat público)
+- Usar canales cifrados (Signal, WhatsApp con mensajes temporales, 1Password compartido)
+- El archivo `.env` está en `.gitignore` y **NO** se sube al repositorio
+- Al terminar la auditoría, **eliminar la integración** creada en Kommo

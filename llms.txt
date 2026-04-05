@@ -1,41 +1,85 @@
 # Kommo CRM Audit - Contexto para LLMs
 
 ## Proyecto
-Auditoría completa del CRM Kommo de un cliente. Se documentan bots, flujos, activadores, pipelines, campos personalizados, y se generan mejoras y plan de acción.
+Auditoría completa del CRM Kommo de un cliente. Se documentan bots (Salesbot), flujos, activadores, pipelines, campos personalizados. Se detectan errores, se proponen mejoras y se entrega un plan de acción en PDF profesional.
+
+## Stack Técnico
+- Python 3.10+ para scripts de extracción y análisis
+- PostgreSQL 14+ para almacenamiento estructurado de datos
+- Mermaid para diagramas de flujo
+- WeasyPrint para generación de PDF
+- API REST de Kommo (OAuth 2.0, Bearer Token)
 
 ## Kommo CRM
-Kommo (antes amoCRM) es un CRM enfocado en mensajería y ventas conversacionales. Características clave:
+Kommo (antes amoCRM) es un CRM enfocado en mensajería y ventas conversacionales.
 - Pipelines visuales con etapas personalizables
 - Salesbot: constructor visual de bots con lógica condicional
 - Integraciones con WhatsApp, Instagram, Facebook Messenger, Telegram
 - Campos personalizados en leads, contactos y empresas
 - Activadores (triggers) basados en eventos del CRM
+- API REST completa con rate limit de 7 req/seg
+- Tokens OAuth que expiran cada 24h
 
 ## Salesbot de Kommo
-Los bots de Kommo (Salesbot) funcionan con:
-- **Activadores**: eventos que disparan el bot (nuevo lead, cambio de etapa, mensaje entrante, etc.)
-- **Nodos**: acciones secuenciales (enviar mensaje, esperar respuesta, cambiar etapa, agregar nota, etc.)
-- **Condiciones**: bifurcaciones basadas en respuestas del usuario o datos del lead
-- **Variables**: datos dinámicos del lead/contacto que se insertan en mensajes
-- Los bots se pueden exportar como JSON desde la interfaz de Kommo
+Los bots funcionan con:
+- **Activadores (Triggers):** eventos que disparan el bot
+  - Nuevo lead creado
+  - Lead movido a etapa específica
+  - Mensaje entrante recibido
+  - Campo modificado
+  - Tarea completada
+  - Nota agregada
+- **Handlers (Acciones):**
+  - `send_message` - Enviar mensaje (WhatsApp, email, etc.)
+  - `waits` - Esperar evento (mensaje, timer, cambio de etapa)
+  - `action` - Ejecutar acción (cambiar etapa, establecer campo, agregar etiqueta, crear tarea, asignar responsable, agregar nota)
+  - `distribution` - Distribución (round_robin, random, weighted)
+  - `start` - Iniciar otro bot
+  - `condition` - Bifurcación condicional
+  - `webhook` - Llamar URL externa
+  - `goto` - Ir a paso
+- **Variables:** `{{contact.name}}`, `{{lead.cf.ID}}`, `{{lead.price}}`, `{{date}}`, etc.
+- Los bots se exportan como JSON
 
-## Estructura de datos de Kommo
-- **Pipeline**: embudo de ventas con etapas ordenadas
-- **Lead**: oportunidad de venta dentro de un pipeline
-- **Contacto**: persona asociada a uno o más leads
-- **Empresa**: organización asociada a contactos
-- **Campo personalizado**: dato adicional definido por el usuario en cualquier entidad
-- **Tarea**: acción pendiente asociada a un lead o contacto
+## Reglas de WhatsApp Business API
+- Ventana de 24 horas: mensajes libres solo dentro de 24h del último mensaje del cliente
+- Fuera de 24h: solo plantillas (HSM) aprobadas por Meta
+- Categorías de plantillas: Marketing, Utility, Authentication
+- Variables en plantillas: {{1}}, {{2}}, etc.
+- Aprobación tarda 1-48 horas
+- Tiers de envío: 1K → 10K → 100K → Unlimited (basado en calidad)
 
 ## Qué se necesita del cliente
-1. Accesos admin a Kommo CRM (usuario + contraseña o token API)
-2. Subdominio de Kommo
-3. JSON exportados de todos los bots activos
-4. Capturas de pantalla de los activadores de cada bot
+1. URL del CRM (https://SUBDOMINIO.kommo.com)
+2. Credenciales de admin (email + contraseña)
+3. Token API (crear integración privada en Kommo)
+4. JSON exportados de todos los bots activos
+5. Capturas de pantalla de los activadores de cada bot
+6. Información sobre planes de WhatsApp/mensajería
+7. Planes futuros del cliente para el CRM
 
-## Entregables
-- Documentación de flujos de bots completos
-- Mapa de activadores y condiciones
-- Análisis de campos personalizados
-- Propuestas de mejora priorizadas
-- Plan de acción con timeline
+## Flujo de trabajo
+1. Obtener accesos → validar token
+2. Extraer pipelines y campos vía API → guardar en PostgreSQL
+3. Cargar JSON de bots en PostgreSQL → parsear pasos
+4. Análisis automático: estructura, diagramas Mermaid, detección de errores
+5. Análisis manual: lógica de negocio, oportunidades de mejora
+6. Generar documentación completa
+7. Generar PDF profesional para el cliente
+8. Presentar hallazgos y plan de acción
+
+## Errores comunes en bots
+- Bot inicia otro sin detenerse primero → mensajes duplicados
+- send_message sin on_error → fallos silenciosos
+- wait sin timer de respaldo → bot colgado indefinidamente
+- Envío libre fuera de ventana 24h → mensaje no entregado
+- Referencias a campos/etapas eliminados
+
+## Mejores prácticas
+- Siempre detener bot actual antes de iniciar otro
+- Agregar etiquetas de control (bot_X_activo)
+- Manejar errores en todos los envíos
+- Usar plantillas para mensajes fuera de 24h
+- No enviar más de 3 seguimientos
+- Espaciar seguimientos (24h → 48h → 72h)
+- Se pueden crear campos y etapas desde terminal vía API
