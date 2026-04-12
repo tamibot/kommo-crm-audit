@@ -5,14 +5,20 @@ credentials/.env
 
 # Datos del cliente (sensibles)
 data/bots/*.json
+!data/bots/.gitkeep
 !data/bots/ejemplo_bot.json
-data/capturas/
+data/capturas/*
+!data/capturas/.gitkeep
 data/pipelines/*.json
 data/custom_fields/*.json
-data/validaciones/
+data/validaciones/*
+!data/validaciones/.gitkeep
 
 # Soluciones generadas (específicas del cliente)
-soluciones/
+soluciones/errores/*
+!soluciones/errores/.gitkeep
+soluciones/solicitudes/*
+!soluciones/solicitudes/.gitkeep
 
 # PDF generados
 *.pdf
