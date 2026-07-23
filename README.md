@@ -234,6 +234,40 @@ python scripts/generar_solucion.py --tipo solicitud \
 
 ---
 
+## 🔐 Credenciales
+
+Este repositorio es **público** y no contiene ninguna credencial. Cada quien usa
+las suyas.
+
+```bash
+cp credentials/.env.example credentials/.env
+# editar credentials/.env con los datos de TU cuenta Kommo
+```
+
+`credentials/.env` está en `.gitignore` y **nunca debe commitearse**. Antes de
+tu primer push:
+
+```bash
+git check-ignore credentials/.env   # debe imprimir la ruta
+git ls-files | grep -c "credentials/.env$"   # debe imprimir 0
+```
+
+> Añadir un archivo al `.gitignore` **no lo deja de rastrear** si ya se
+> commiteó antes. En ese caso hace falta `git rm --cached <archivo>`, y los
+> valores que estuvieron en el historial deben considerarse comprometidos y
+> rotarse.
+
+Cómo obtener el token de API de Kommo: [`credentials/README.md`](credentials/README.md).
+
+### Límite de la API de Kommo
+
+Kommo permite **6 solicitudes por segundo por cuenta**. Excederlo bloquea la
+cuenta entera —no solo tu IP— y el equipo de Kommo debe desbloquearla a mano.
+Para cargas masivas: secuencial con `sleep >= 0.25s`, máximo 3 procesos en
+paralelo, y prueba con 5–10 registros antes de lanzar.
+
+---
+
 ## ⚡ Inicio Rápido
 
 ```bash
