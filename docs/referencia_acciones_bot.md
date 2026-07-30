@@ -1,5 +1,42 @@
 # Referencia Completa de Acciones del Salesbot de Kommo
 
+> **Nota de medición (2026-07-30).** Los nombres marcados con ✅ y su frecuencia salen de
+> inventariar **803 salesbots reales** de 2 cuentas Kommo distintas. Los marcados con 📕
+> están documentados pero no aparecieron en esa muestra — pueden existir igual, solo que no
+> los pudimos confirmar. Tres nombres de este documento estaban equivocados y se corrigen
+> abajo: `condition` → `conditions`, `add_tag`/`remove_tag` → `set_tag`,
+> `set_responsible` → `change_responsible_user`.
+
+## Inventario medido
+
+| Handler | Usos | Estado |
+|---------|-----:|--------|
+| `goto` | 1426 | ✅ |
+| `send_message` | 1013 | ✅ |
+| `action` | 367 | ✅ |
+| `conditions` | 195 | ✅ |
+| `waits` | 146 | ✅ |
+| `distribution` | 18 | ✅ |
+| `trigger` | 10 | ✅ |
+| `start` | 10 | ✅ |
+| `wait_answer` | 5 | ✅ |
+| `list_message` | 5 | ✅ |
+| `reaction` | 3 | ✅ |
+| `validations` | 2 | ✅ |
+| `send_internal` | 2 | ✅ |
+| `webhook`, `widget_request`, `filter`, `find`, `show`, `buttons`, `preset`, `meta` | 0 | 📕 |
+
+| Acción (`handler: "action"`) | Usos | Estado |
+|------------------------------|-----:|--------|
+| `change_status` | 128 | ✅ |
+| `set_custom_fields` | 94 | ✅ |
+| `change_responsible_user` | 79 | ✅ |
+| `add_note` | 49 | ✅ |
+| `set_tag` | 14 | ✅ |
+| `change_conversation_status` | 3 | ✅ |
+| `create_task`, `set_budget`, `create_lead`, `link_contact`, `link_company`, `complete_task`, `accept_unsorted`, `decline_unsorted`, `send_email`, `subscribe_user`, `unsubscribe_user`, `add_tag`, `remove_tag`, `set_responsible` | 0 | 📕 |
+
+
 ## Estructura de un Bot (JSON)
 
 Cada bot de Kommo se exporta como JSON con esta estructura principal:
@@ -16,6 +53,10 @@ Cada bot de Kommo se exporta como JSON con esta estructura principal:
 ```
 
 Dentro de `model.text` se encuentran los **pasos numerados** (steps) del bot, donde cada paso contiene acciones (`question`) con un `handler` que define qué hace.
+
+> El export de la UI viene envuelto en `{"model": {...}}`, pero el API interno
+> (`/private/api/v2/json/salesbot/list`) lo devuelve **plano**: `{"id", "name", "text",
+> "positions", "settings"}`. Un parser robusto debe aceptar las dos formas.
 
 ---
 
@@ -156,29 +197,18 @@ Realiza una acción sobre el lead, contacto o entidad.
 | `value_type` | `"value"` (directo) o `"variable"` (dinámico) |
 | `custom_field` | Referencia al campo (`{{lead.cf.ID}}`) |
 
-#### 3c. `add_tag` - Agregar Etiqueta
+#### 3c. `set_tag` - Etiquetar ✅
+En las cuentas medidas la acción es **`set_tag`** (una sola), no el par
+`add_tag` / `remove_tag`.
+
 ```json
 {
   "handler": "action",
   "params": {
-    "name": "add_tag",
+    "name": "set_tag",
     "params": {
       "type": "lead",
       "tag_name": "bot_contactado"
-    }
-  }
-}
-```
-
-#### 3d. `remove_tag` - Eliminar Etiqueta
-```json
-{
-  "handler": "action",
-  "params": {
-    "name": "remove_tag",
-    "params": {
-      "type": "lead",
-      "tag_name": "pendiente"
     }
   }
 }
@@ -213,12 +243,14 @@ Realiza una acción sobre el lead, contacto o entidad.
 }
 ```
 
-#### 3g. `set_responsible` - Asignar Responsable
+#### 3g. `change_responsible_user` - Asignar Responsable ✅
+El nombre observado es **`change_responsible_user`**, no `set_responsible`.
+
 ```json
 {
   "handler": "action",
   "params": {
-    "name": "set_responsible",
+    "name": "change_responsible_user",
     "params": {
       "user_id": 12345
     }
@@ -290,26 +322,33 @@ Navega a otro paso del bot.
 
 ---
 
-### 7. `condition` - Condición / Bifurcación
+### 7. `conditions` - Condición / Bifurcación ✅
 Evalúa una condición y dirige el flujo.
+
+> **El handler es `conditions`, en plural.** Y el salto de salida no va al lado del bloque:
+> va **adentro de `params.result[]`**, como una lista de handlers. Payload real observado:
 
 ```json
 {
-  "handler": "condition",
+  "handler": "conditions",
   "params": {
     "logic": "and",
     "conditions": [
       {
-        "field": "{{lead.cf.123456}}",
-        "operator": "equals",
-        "value": "calificado"
+        "term1": "{{cf.talk.nps}}",
+        "term2": {"from": 7, "to": 10},
+        "operation": "in_range"
       }
     ],
-    "on_true": {"step": 5, "type": "question"},
-    "on_false": {"step": 6, "type": "question"}
+    "result": [
+      {"handler": "goto", "params": {"step": 6, "type": "question"}}
+    ]
   }
 }
 ```
+
+Los términos son `term1` / `term2` / `operation` (no `field` / `operator` / `value`).
+Operación vista live: `in_range`, con `term2` como `{"from": N, "to": M}`.
 
 **Operadores disponibles:**
 | Operador | Descripción |
@@ -477,6 +516,23 @@ Nodos especiales que marcan el inicio y fin del bot.
 | `"question"` | Nodo de acción (mensaje, condición, espera, etc.) |
 | `"finish"` | Nodo de fin del bot |
 | `"static"` | Nodo estático (trigger/activador) |
+
+### ⚠️ `type` en los saltos: `question` vs `finish`
+
+Este `type` también aparece en cada destino de salto, y **cambia qué significa el `step`**:
+
+```json
+{"handler": "goto", "params": {"step": 14, "type": "finish"}}
+```
+
+Eso **no** apunta al paso 14. Los bloques de fin llevan un contador propio, independiente
+del de los pasos. Un validador que cruce ese `step` contra la lista de pasos numerados va a
+reportar falsos "salta a un paso inexistente" y falsos "posible bucle" en bots que están
+perfectamente sanos.
+
+Lo mismo vale para los destinos anidados: `waits` → `conditions[].action{step,type}`,
+`conditions` → `result[].params{step,type}`, y el `on_error` de `send_message`. **Solo hay
+que validar contra los pasos los destinos con `type: "question"`.**
 
 ---
 
