@@ -17,18 +17,42 @@ import argparse
 from pathlib import Path
 from datetime import datetime
 
+# Handlers observados en 803 salesbots reales de 2 cuentas Kommo (2026-07-30).
+# El conteo es la cantidad de veces que aparece el handler en esos bots.
 VALID_HANDLERS = {
-    "send_message", "waits", "action", "distribution", "start", "goto",
-    "condition", "webhook", "widget_request", "validations", "send_internal",
-    "filter", "find", "show", "buttons", "preset", "meta",
+    # --- medidos live ---
+    "goto",            # 1426
+    "send_message",    # 1013
+    "action",          #  367
+    "conditions",      #  195  <-- el nombre real es PLURAL (no "condition")
+    "waits",           #  146
+    "distribution",    #   18
+    "trigger",         #   10
+    "start",           #   10
+    "wait_answer",     #    5
+    "list_message",    #    5
+    "reaction",        #    3
+    "validations",     #    2
+    "send_internal",   #    2
     "_start", "_stop",
+    # --- documentados, no observados en la muestra ---
+    "condition", "webhook", "widget_request",
+    "filter", "find", "show", "buttons", "preset", "meta",
 }
 
+# Acciones (params.name dentro de handler "action") observadas en la misma muestra.
 VALID_ACTIONS = {
-    "change_status", "set_custom_fields", "add_tag", "remove_tag",
-    "add_note", "create_task", "set_responsible", "set_budget",
-    "create_lead", "link_contact", "link_company", "complete_task",
-    "accept_unsorted", "decline_unsorted", "change_conversation_status",
+    # --- medidas live ---
+    "change_status",              # 128
+    "set_custom_fields",          #  94
+    "change_responsible_user",    #  79  <-- no "set_responsible"
+    "add_note",                   #  49
+    "set_tag",                    #  14  <-- una sola accion, no add_tag/remove_tag
+    "change_conversation_status", #   3
+    # --- documentadas, no observadas en la muestra ---
+    "add_tag", "remove_tag", "set_responsible",
+    "create_task", "set_budget", "create_lead", "link_contact", "link_company",
+    "complete_task", "accept_unsorted", "decline_unsorted",
     "send_email", "subscribe_user", "unsubscribe_user",
 }
 
@@ -109,8 +133,10 @@ class BotValidator:
             self._fail("1.1", f"Archivo no encontrado: {self.json_path}")
             return False
 
-        # 1.2 Estructura model
-        model = self.raw.get("model", {})
+        # 1.2 Estructura model.
+        # Kommo devuelve dos formas: el export de la UI viene envuelto en {"model": {...}}
+        # y el API interno lo devuelve plano ({"id", "name", "text", "positions"}).
+        model = self.raw.get("model") if isinstance(self.raw.get("model"), dict) else self.raw
         if "text" in model and "name" in model:
             self.bot_name = model["name"]
             self._pass("1.2", f"Estructura model correcta (bot: {self.bot_name})")
@@ -281,14 +307,23 @@ class BotValidator:
 
     def _validate_logic(self):
         """Nivel 5: Lógica del flujo."""
-        # 5.1 Detección simple de bucles
-        goto_targets = {}
+        # 5.1 Detección simple de bucles.
+        #
+        # OJO con el `type` del salto: `{"step": N, "type": "finish"}` NO apunta al paso N.
+        # Los bloques de fin llevan su propio contador, independiente del de los pasos.
+        # Si no se filtra por type == "question", un bot sano dispara falsos "posible bucle"
+        # (y, en validadores que ademas cruzan contra la lista de pasos, falsos
+        # "salta a un paso inexistente").
         for step_num, step in self.steps.items():
             for q in step.get("question", []):
-                if q.get("handler") == "goto":
-                    target = q.get("params", {}).get("step")
-                    if target is not None and int(str(target)) <= int(step_num):
-                        self._warn("5.1", f"Posible bucle: paso {step_num} → paso {target}")
+                if q.get("handler") != "goto":
+                    continue
+                params = q.get("params", {}) or {}
+                if params.get("type") != "question":
+                    continue
+                target = params.get("step")
+                if target is not None and int(str(target)) <= int(step_num):
+                    self._warn("5.1", f"Posible bucle: paso {step_num} → paso {target}")
 
     def _generate_report(self):
         """Generar reporte de validación."""
